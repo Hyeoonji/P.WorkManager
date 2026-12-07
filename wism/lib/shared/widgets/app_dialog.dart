@@ -14,7 +14,7 @@ ButtonStyle _cancelStyle() => OutlinedButton.styleFrom(
       side: const BorderSide(color: AppColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       padding: const EdgeInsets.symmetric(vertical: 13),
-      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w500),
     );
 
 /// 확정 버튼 (radius8) — 디자인 모달 공통.
@@ -22,7 +22,7 @@ ButtonStyle _confirmStyle(Color? color) => FilledButton.styleFrom(
       backgroundColor: color ?? AppColors.primary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       padding: const EdgeInsets.symmetric(vertical: 13),
-      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w600),
     );
 
 /// 확인/취소 다이얼로그 (디자인 모달 톤: 둥근 16, 제목 17, 좌우 균등 버튼).

@@ -1,15 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart'; // StateProvider (Riverpod 3.x)
 
 import '../../../core/config/env.dart';
 import '../../../core/network/dio_client.dart';
 import '../../auth/application/auth_controller.dart';
 import '../data/memo_repository_impl.dart';
 import '../data/mock_memo_repository.dart';
-import '../data/models/department.dart';
 import '../data/models/memo.dart';
-import '../data/models/memo_project.dart';
-import '../data/models/user_ref.dart';
 import '../domain/memo_repository.dart';
 
 final memoRepositoryProvider = Provider<MemoRepository>((ref) {
@@ -20,72 +16,28 @@ final memoRepositoryProvider = Provider<MemoRepository>((ref) {
   return MemoRepositoryImpl(ref.read(dioProvider));
 });
 
-/// 탭(전체/내메모)을 누를 때마다 +1 → 해당 목록의 필터/정렬을 초기화하는 신호 (#6).
-final memoListResetProvider =
-    StateProvider.family<int, MemoScope>((ref, scope) => 0);
-
 /// 목록 조회 쿼리 (record → 구조적 동등성으로 family 키).
-typedef MemoQuery = ({
-  MemoScope scope,
-  String category,
-  String? priority,
-  String query,
-  MemoSort sort,
-});
+typedef MemoQuery = ({MemoScope scope, String query});
 
 final memoListProvider =
-    FutureProvider.autoDispose.family<List<Memo>, MemoQuery>((ref, q) async {
-  final repo = ref.watch(memoRepositoryProvider);
-  return repo.list(
-    scope: q.scope,
-    category: q.category == '전체' ? null : q.category,
-    priority: q.priority,
-    query: q.query,
-    sort: q.sort,
-  );
+    FutureProvider.autoDispose.family<List<Memo>, MemoQuery>((ref, q) {
+  return ref.watch(memoRepositoryProvider).list(scope: q.scope, query: q.query);
 });
 
 final memoDetailProvider =
-    FutureProvider.autoDispose.family<Memo, String>((ref, id) async {
+    FutureProvider.autoDispose.family<Memo, String>((ref, id) {
   return ref.watch(memoRepositoryProvider).detail(id);
 });
 
-/// 전체 메모 (대시보드·캘린더 파생용).
-final allMemosProvider = FutureProvider.autoDispose<List<Memo>>((ref) async {
-  return ref.watch(memoRepositoryProvider).list(scope: MemoScope.all);
+/// 작성 화면용 결재 라인 (로그인 사용자 기준, 세션 동안 캐시).
+final approvalLinesProvider = FutureProvider<ApprovalLines>((ref) {
+  // 라인 인원은 작성자 본인을 뺀 값이라 사용자마다 다르다 → 계정 바뀌면 다시 로드.
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return ref.watch(memoRepositoryProvider).lines();
 });
 
-final userSearchProvider =
-    FutureProvider.autoDispose.family<List<UserRef>, String>((ref, q) async {
-  // 빈 입력이면 전체 목록(미리보기)을 반환하도록 그대로 위임한다.
-  return ref.watch(memoRepositoryProvider).searchUsers(q);
-});
-
-/// 부서 목록 (작성 시 '부서 단위 추가'). 한 번 로드 후 캐시.
-final departmentsProvider = FutureProvider<List<Department>>((ref) async {
-  return ref.watch(memoRepositoryProvider).listDepartments();
-});
-
-final projectSearchProvider =
-    FutureProvider.autoDispose.family<List<MemoProject>, String>((ref, q) async {
-  return ref.watch(memoRepositoryProvider).searchProjects(q);
-});
-
-/// 이미 쓰인 사업 태그 (최근 사용 순).
-///
-/// 회사 사업 마스터가 비어 있어 [projectSearchProvider] 로는 아무것도 안 뜬다.
-/// 대신 메모에 실제로 적힌 태그를 모아 보여줘서, 같은 사업을 사람마다
-/// 다르게 적는 걸(천궁2차 / 천궁 2차 / 천궁-2차) 막는다.
-/// 메모 목록에 이미 들어있는 값이라 서버를 따로 호출하지 않는다.
-final usedProjectTagsProvider =
-    FutureProvider.autoDispose<List<String>>((ref) async {
-  final memos = await ref.watch(allMemosProvider.future);
-  final seen = <String>{};
-  final tags = <String>[];
-  for (final m in memos) {
-    final name = m.project?.name.trim();
-    if (name == null || name.isEmpty) continue;
-    if (seen.add(name)) tags.add(name);
-  }
-  return tags;
-});
+/// 메모 생성·수정·삭제·읽음 후 목록/상세를 새로 고친다.
+void refreshMemos(WidgetRef ref) {
+  ref.invalidate(memoListProvider);
+  ref.invalidate(memoDetailProvider);
+}

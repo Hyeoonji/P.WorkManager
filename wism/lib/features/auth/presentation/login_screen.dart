@@ -42,7 +42,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final id = _idController.text.trim();
     final pw = _pwController.text;
     if (id.isEmpty || pw.isEmpty) {
-      setState(() => _error = '사번과 비밀번호를 입력하세요.');
+      setState(() => _error = '아이디와 비밀번호를 입력하세요.');
       return;
     }
     FocusScope.of(context).unfocus(); // 키보드 닫기
@@ -85,9 +85,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // 디자인(LoginScreen): 반투명 박스 + 방패 아이콘
                     Container(
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.2),
@@ -96,17 +100,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Image.asset(
-                          'assets/icon/wism_icon.png',
-                          width: 96,
-                          height: 96,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                      child: const Icon(LucideIcons.shield, size: 32, color: Colors.white),
                     ),
                     const SizedBox(height: 14),
+                    const Text(
+                      'WISM',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: 1.68,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     const Text(
                       'Wintek Insight System Manager',
                       style: TextStyle(
@@ -143,13 +150,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.textTitle)),
                             const SizedBox(height: 20),
-                            _label('사번'),
+                            _label('아이디'),
                             _inputBox(
                               icon: LucideIcons.user,
                               focusNode: _idFocus,
                               controller: _idController,
-                              hint: '사번을 입력하세요',
-                              keyboardType: TextInputType.number,
+                              hint: '아이디를 입력하세요',
+                              keyboardType: TextInputType.text,
                               textInputAction: TextInputAction.next,
                               onSubmitted: (_) => _pwFocus.requestFocus(),
                             ),
@@ -191,8 +198,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     (_loading || !canSubmit) ? null : _submit,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppColors.primary,
+                                  // 디자인(AppButton disabled): #D1D9E6 / 글자 #AAB4C8
                                   disabledBackgroundColor:
-                                      const Color(0xFFA0AEC0),
+                                      const Color(0xFFD1D9E6),
+                                  disabledForegroundColor:
+                                      AppColors.iconInactive,
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12)),
                                 ),

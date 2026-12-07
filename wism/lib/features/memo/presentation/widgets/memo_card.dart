@@ -3,24 +3,21 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/utils/formats.dart';
-import '../../../../shared/widgets/memo_badges.dart';
 import '../../data/models/memo.dart';
 
-/// 디자인(MemoCard) 기반 메모 카드.
+/// 읽음 완료 초록 (디자인 #2E7D52).
+const readCompleteColor = Color(0xFF2E7D52);
+
+/// 디자인(MemoCard, 2026-11) 메모 카드 — 제목·본문 2줄·작성자/일시·N/M 읽음.
 class MemoCard extends StatelessWidget {
-  const MemoCard({
-    super.key,
-    required this.memo,
-    required this.onTap,
-    required this.onBookmark,
-  });
+  const MemoCard({super.key, required this.memo, required this.onTap});
 
   final Memo memo;
   final VoidCallback onTap;
-  final VoidCallback onBookmark;
 
   @override
   Widget build(BuildContext context) {
+    final content = (memo.content ?? '').trim();
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -28,11 +25,7 @@ class MemoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F14387F), // rgba(20,56,127,0.06)
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
+          BoxShadow(color: Color(0x0F14387F), blurRadius: 4, offset: Offset(0, 1)),
         ],
       ),
       child: Material(
@@ -42,69 +35,47 @@ class MemoCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          if (memo.isUrgent) const UrgentBadge(),
-                          CategoryBadge(memo.category),
-                          if (memo.project != null)
-                            ProjectBadge(memo.project!.name),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        memo.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textTitle,
-                          height: 1.4,
-                        ),
-                      ),
-                      if ((memo.content ?? '').isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          memo.content!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textSub,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      _meta(),
-                    ],
+                Text(
+                  memo.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textTitle,
+                    height: 1.5,
                   ),
                 ),
-                // 북마크 (우상단)
-                GestureDetector(
-                  onTap: onBookmark,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8, top: 2),
-                    child: Icon(
-                      memo.bookmarked
-                          ? LucideIcons.bookmarkCheck
-                          : LucideIcons.bookmark,
-                      size: 16,
-                      color: memo.bookmarked
-                          ? AppColors.primary
-                          : AppColors.iconInactive,
-                    ),
+                if (content.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    content,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 14, color: AppColors.textSub, height: 1.6),
                   ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${memo.author.name} · ${fmtDateTime(memo.createdAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13, color: AppColors.textSub, height: 1.6),
+                      ),
+                    ),
+                    if (memo.totalReaders > 0) ...[
+                      const SizedBox(width: 12),
+                      ReadCountLabel(memo: memo, fontSize: 13),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -113,34 +84,29 @@ class MemoCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _meta() {
+/// "N/M 읽음" — 전원 읽으면 초록 + 체크.
+class ReadCountLabel extends StatelessWidget {
+  const ReadCountLabel({super.key, required this.memo, this.fontSize = 14});
+  final Memo memo;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = memo.allRead;
+    final color = done ? readCompleteColor : AppColors.primary;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // 작성자 · 시간 — 한 텍스트로 합쳐 베이스라인 통일
-        Flexible(
-          child: Text.rich(
-            TextSpan(children: [
-              TextSpan(
-                  text: memo.author.name,
-                  style: const TextStyle(color: AppColors.textSub)),
-              const TextSpan(text: '  ·  '),
-              TextSpan(text: fmtDateTimeShort(memo.createdAt)),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          ),
-        ),
-        if (memo.commentCount > 0) ...[
-          const SizedBox(width: 10),
-          const Icon(LucideIcons.messageSquare,
-              size: 13, color: AppColors.textMuted),
+        if (done) ...[
+          Icon(LucideIcons.check, size: fontSize + 1, color: color),
           const SizedBox(width: 4),
-          Text('${memo.commentCount}',
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
         ],
+        Text(
+          '${memo.readBy}/${memo.totalReaders} 읽음',
+          style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w500, color: color),
+        ),
       ],
     );
   }

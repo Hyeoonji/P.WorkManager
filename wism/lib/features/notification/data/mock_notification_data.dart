@@ -1,37 +1,23 @@
 import 'models/app_notification.dart';
 
+/// Mock 알림 — 서버와 같은 형태(제목=안내 문구, 내용=메모 제목).
+/// memoId 는 MockMemoRepository 시드(M1000~)와 맞춘다.
 List<AppNotification> buildSeedNotifications() => [
       AppNotification(
         id: 1,
-        type: 'urgent',
-        title: '긴급 이슈 등록',
-        content: '방산 시뮬레이터 렌더링 오류',
-        memoId: '5',
-        createdAt: DateTime(2026, 6, 5, 8, 16),
+        type: 'report',
+        title: '확인할 메모가 도착했습니다',
+        content: '한화에어로 IETM 2차 납품 일정 확정',
+        memoId: 'M1000',
+        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
       ),
       AppNotification(
         id: 2,
-        type: 'comment',
-        title: '새 댓글',
-        content: '이상화님이 댓글을 남겼습니다',
-        memoId: '1',
-        createdAt: DateTime(2026, 6, 5, 12, 10),
-      ),
-      AppNotification(
-        id: 3,
-        type: 'mention',
-        title: '멘션됨',
-        content: '@담당자 확인 부탁드립니다',
-        memoId: '4',
-        createdAt: DateTime(2026, 6, 4, 11, 5),
-      ),
-      AppNotification(
-        id: 4,
-        type: 'status',
-        title: '확인 완료',
-        content: '김기남님이 메모를 확인했습니다',
-        memoId: '3',
+        type: 'report',
+        title: '확인할 메모가 도착했습니다',
+        content: '사업5실 11월 실적 보고',
+        memoId: 'M1002',
         isRead: true,
-        createdAt: DateTime(2026, 6, 4, 9, 15),
+        createdAt: DateTime.now().subtract(const Duration(hours: 50)),
       ),
     ];

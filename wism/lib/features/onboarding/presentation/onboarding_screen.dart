@@ -20,28 +20,28 @@ const _slides = <_Slide>[
     AppColors.primary,
     Color(0xFFEBF3FB),
     'WISM에 오신 것을\n환영합니다',
-    '중요한 일정·이슈·결정사항을 관리자들이\n함께 공유하고 기록하는 공간입니다.',
+    '업무 메모를 지정된 확인 라인에 전달하고\n읽음 현황을 확인하는 공간입니다.',
   ),
   _Slide(
-    LucideIcons.bell,
-    Color(0xFFD9822B),
-    Color(0xFFFEF3E2),
-    '긴급한 일은\n놓치지 않게',
-    "홈에서 '미확인 긴급 이슈'를 확인하고,\n[확인 완료]를 누르면 봤다는 기록이 남습니다.",
+    LucideIcons.fileText,
+    AppColors.primary,
+    Color(0xFFEBF3FB),
+    '내가 확인할\n메모를 한눈에',
+    '홈에서 내 미확인 메모를 확인하세요.\n메모 상세를 열면 읽음 상태가 반영됩니다.',
   ),
   _Slide(
-    LucideIcons.plus,
-    AppColors.catDecision,
+    LucideIcons.squarePen,
+    Color(0xFF2E7D52),
     Color(0xFFE6F4EA),
     '메모는 + 버튼으로',
-    "오른쪽 아래 + 버튼으로 메모를 작성하고,\n꼭 봐야 할 사람을 '확인자'로 지정하세요.",
+    '오른쪽 아래 + 버튼으로 메모를 작성하고,\n전달할 확인 라인을 선택하세요.',
   ),
   _Slide(
     LucideIcons.search,
     Color(0xFF6B5B95),
     Color(0xFFEEEAF6),
     '필요한 건 빠르게',
-    '검색·종류별 필터·북마크로 원하는 메모를\n금방 찾을 수 있습니다.',
+    '제목과 본문 검색으로 원하는 메모를\n금방 찾을 수 있습니다.',
   ),
 ];
 
@@ -139,7 +139,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(32, 0, 32, 40),
               child: SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 48,
                 child: FilledButton(
                   onPressed: _next,
                   style: FilledButton.styleFrom(
@@ -194,8 +194,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                   fontSize: 16,
-                  height: 1.7,
-                  color: AppColors.textBody)),
+                  height: 1.9,
+                  color: AppColors.textTitle)),
         ],
       ),
     );

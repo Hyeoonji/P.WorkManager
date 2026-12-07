@@ -5,28 +5,23 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme/app_colors.dart';
 import '../features/memo/application/memo_providers.dart';
-import '../features/memo/domain/memo_repository.dart';
 
-/// 메인 셸 (P-02) — 디자인(MobileTabBar) 기반 하단 탭 5개.
+/// 메인 셸 — 디자인(MobileTabBar, 2026-11) 하단 탭 4개: 홈·전체·내 작성 메모·프로필.
 class MainShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   const MainShell({super.key, required this.navigationShell});
 
   static const _tabs = [
-    (icon: LucideIcons.house, label: '홈'),
-    (icon: LucideIcons.fileText, label: '전체'),
-    (icon: LucideIcons.bookOpen, label: '내 메모'),
-    (icon: LucideIcons.bookmark, label: '북마크'),
-    (icon: LucideIcons.user, label: '프로필'),
+    // active = 굵기 2.5 (디자인 stroke-[2.5px])
+    (icon: LucideIcons.house, active: LucideIcons.house500, label: '홈'),
+    (icon: LucideIcons.fileText, active: LucideIcons.fileText500, label: '전체'),
+    (icon: LucideIcons.bookOpen, active: LucideIcons.bookOpen500, label: '내 작성 메모'),
+    (icon: LucideIcons.user, active: LucideIcons.user500, label: '프로필'),
   ];
 
   void _onTap(int index, WidgetRef ref) {
-    // 전체(1)/내메모(2) 탭을 누르면 해당 목록의 필터·정렬 초기화 (#6)
-    if (index == 1) {
-      ref.read(memoListResetProvider(MemoScope.all).notifier).state++;
-    } else if (index == 2) {
-      ref.read(memoListResetProvider(MemoScope.my).notifier).state++;
-    }
+    // 탭 이동 시 최신 목록으로
+    ref.invalidate(memoListProvider);
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -52,8 +47,13 @@ class MainShell extends ConsumerWidget {
             ),
           ],
         ),
-        child: SafeArea(
-          top: false,
+        // 하단 제스처 영역 여백: max(16, 시스템 inset) — 디자인 h-[max(16px,safe-area)]
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 8,
+            right: 8,
+            bottom: MediaQuery.paddingOf(context).bottom.clamp(16.0, double.infinity),
+          ),
           child: SizedBox(
             height: 64,
             child: Row(
@@ -68,7 +68,7 @@ class MainShell extends ConsumerWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(t.icon, size: 20, color: color),
+                        Icon(selected ? t.active : t.icon, size: 20, color: color),
                         const SizedBox(height: 4),
                         Text(
                           t.label,

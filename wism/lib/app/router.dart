@@ -12,7 +12,6 @@ import '../features/memo/presentation/home_screen.dart';
 import '../features/memo/presentation/memo_detail_page.dart';
 import '../features/memo/presentation/all_memos_screen.dart';
 import '../features/memo/presentation/my_memos_screen.dart';
-import '../features/memo/presentation/bookmarks_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import 'main_shell.dart';
 
@@ -47,11 +46,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/my', builder: (_, _) => const MyMemosScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(path: '/bookmarks', builder: (_, _) => const BookmarksScreen()),
-            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())],

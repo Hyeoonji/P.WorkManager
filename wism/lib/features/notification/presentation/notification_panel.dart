@@ -8,40 +8,26 @@ import '../../memo/presentation/memo_detail_page.dart';
 import '../application/notification_providers.dart';
 import '../data/models/app_notification.dart';
 
-/// 오른쪽에서 슬라이드인하는 알림 드로어 (디자인 NotificationPanel).
+/// 오른쪽에서 슬라이드인하는 알림 드로어 — 디자인(NotificationPanel, 2026-11).
 Future<void> showNotificationPanel(BuildContext context) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: '알림',
     barrierColor: Colors.black.withValues(alpha: 0.40),
-    transitionDuration: const Duration(milliseconds: 280),
+    transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, _, _) => Align(
       alignment: Alignment.centerRight,
       child: _NotificationPanel(rootContext: context),
     ),
     transitionBuilder: (_, anim, _, child) => SlideTransition(
       position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-        CurvedAnimation(parent: anim, curve: const Cubic(0.32, 0, 0.2, 1)),
+        CurvedAnimation(parent: anim, curve: Curves.easeOut),
       ),
       child: child,
     ),
   );
 }
-
-class _IconCfg {
-  const _IconCfg(this.bg, this.color, this.icon);
-  final Color bg;
-  final Color color;
-  final IconData icon;
-}
-
-const _iconConfig = {
-  'comment': _IconCfg(Color(0xFFE8F1FB), Color(0xFF2B9CD8), LucideIcons.messageCircle),
-  'mention': _IconCfg(Color(0xFFEEEAF6), Color(0xFF6B5B95), LucideIcons.bell),
-  'status': _IconCfg(Color(0xFFE6F4EA), Color(0xFF2E7D52), LucideIcons.checkCircle),
-  'urgent': _IconCfg(Color(0xFFFEE4E2), Color(0xFFD92D20), LucideIcons.alertCircle),
-};
 
 class _NotificationPanel extends ConsumerWidget {
   const _NotificationPanel({required this.rootContext});
@@ -50,175 +36,150 @@ class _NotificationPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(notificationsProvider);
-    final width = (MediaQuery.sizeOf(context).width * 0.88).clamp(0.0, 420.0);
+    final width = (MediaQuery.sizeOf(context).width * 0.85).clamp(0.0, 408.0);
+    final unread = async.asData?.value.where((n) => !n.isRead).length ?? 0;
 
     return Material(
       color: AppColors.surface,
-      child: SizedBox(
+      elevation: 0,
+      child: Container(
         width: width,
         height: double.infinity,
+        decoration: const BoxDecoration(
+          boxShadow: [BoxShadow(color: Color(0x24000000), blurRadius: 24, offset: Offset(-4, 0))],
+          color: AppColors.surface,
+        ),
         child: SafeArea(
-          bottom: false,
-          child: async.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const Center(child: Text('알림을 불러오지 못했습니다.')),
-            data: (items) {
-              final unread = items.where((n) => !n.isRead).length;
-              return Column(
-                children: [
-                  _header(context, ref, unread),
-                  const Divider(height: 1, color: Color(0xFFEEF1F5)),
-                  Expanded(
-                    child: items.isEmpty
-                        ? _empty()
-                        : ListView.separated(
-                            itemCount: items.length,
-                            separatorBuilder: (_, _) => const Padding(
-                              padding: EdgeInsets.only(left: 64),
-                              child: Divider(height: 1, color: Color(0xFFEEF1F5)),
-                            ),
-                            itemBuilder: (_, i) => _tile(context, ref, items[i]),
-                          ),
-                  ),
-                ],
-              );
-            },
+          child: Column(
+            children: [
+              _header(context, ref, unread),
+              Expanded(
+                child: async.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => const Center(
+                      child: Text('알림을 불러오지 못했습니다.',
+                          style: TextStyle(color: AppColors.textSub))),
+                  data: (items) => items.isEmpty
+                      ? _empty()
+                      : ListView.separated(
+                          itemCount: items.length,
+                          separatorBuilder: (_, _) =>
+                              const Divider(height: 1, color: AppColors.divider),
+                          itemBuilder: (_, i) => _tile(context, ref, items[i]),
+                        ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _header(BuildContext context, WidgetRef ref, int unread) {
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget _header(BuildContext context, WidgetRef ref, int unread) => Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.only(left: 16, right: 4),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: AppColors.divider)),
+        ),
         child: Row(
           children: [
-            const Text('알림',
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textTitle)),
-            if (unread > 0) ...[
-              const SizedBox(width: 6),
-              Container(
-                width: 18,
-                height: 18,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                    color: AppColors.danger, shape: BoxShape.circle),
-                child: Text('$unread',
-                    style: const TextStyle(color: Colors.white, fontSize: 12)),
+            const Expanded(
+              child: Text('알림',
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textTitle)),
+            ),
+            TextButton(
+              onPressed: unread == 0
+                  ? null
+                  : () async {
+                      await ref.read(notificationRepositoryProvider).markAllRead();
+                      ref.invalidate(notificationsProvider);
+                      ref.invalidate(unreadCountProvider);
+                    },
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                disabledForegroundColor: AppColors.textMuted,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(fontFamily: 'Pretendard', fontSize: 14, fontWeight: FontWeight.w500),
               ),
-            ],
-            const Spacer(),
-            if (unread > 0)
-              TextButton(
-                onPressed: () async {
-                  await ref.read(notificationRepositoryProvider).markAllRead();
-                  ref.invalidate(notificationsProvider);
-                  ref.invalidate(unreadCountProvider);
-                },
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: Size.zero,
-                  foregroundColor: AppColors.catSchedule,
-                ),
-                child: const Text('모두 읽음', style: TextStyle(fontSize: 13)),
-              ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: const Icon(LucideIcons.x, size: 20, color: AppColors.textSub),
+              child: const Text('모두 읽음'),
+            ),
+            IconButton(
+              tooltip: '알림 닫기',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(LucideIcons.x, size: 20, color: AppColors.textSub),
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _empty() => const Center(
+  Widget _empty() => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 64, horizontal: 20),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.bell,
-                size: 40, color: Color(0x808A97A8)),
-            SizedBox(height: 8),
-            Text('알림이 없습니다',
-                style: TextStyle(fontSize: 14, color: AppColors.textMuted)),
+            Icon(LucideIcons.bell, size: 32, color: AppColors.textMuted),
+            SizedBox(height: 12),
+            Text('새로운 알림이 없습니다',
+                style: TextStyle(fontSize: 15, color: AppColors.textSub)),
           ],
         ),
       );
 
   Widget _tile(BuildContext context, WidgetRef ref, AppNotification n) {
-    final cfg = _iconConfig[n.type] ?? _iconConfig['comment']!;
-    return InkWell(
-      onTap: () async {
-        await ref.read(notificationRepositoryProvider).markRead(n.id);
-        ref.invalidate(notificationsProvider);
-        ref.invalidate(unreadCountProvider);
-        if (context.mounted) Navigator.pop(context);
-        if (n.memoId != null && rootContext.mounted) {
-          Navigator.push(
-            rootContext,
-            MaterialPageRoute(builder: (_) => MemoDetailPage(memoId: n.memoId!)),
-          );
-        }
-      },
-      child: Container(
-        color: n.isRead ? AppColors.surface : const Color(0xFFF5F9FE),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(color: cfg.bg, shape: BoxShape.circle),
-              child: Icon(cfg.icon, size: 16, color: cfg.color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Material(
+      color: n.isRead ? AppColors.surface : const Color(0xFFF2F7FC),
+      child: InkWell(
+        onTap: () async {
+          await ref.read(notificationRepositoryProvider).markRead(n.id);
+          ref.invalidate(notificationsProvider);
+          ref.invalidate(unreadCountProvider);
+          if (context.mounted) Navigator.pop(context);
+          if (n.memoId != null && rootContext.mounted) {
+            Navigator.of(rootContext, rootNavigator: true).push(
+              MaterialPageRoute(builder: (_) => MemoDetailPage(memoId: n.memoId!)),
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(n.title,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textTitle)),
-                  if (n.content != null) ...[
-                    const SizedBox(height: 2),
-                    Text(n.content!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textBody,
-                            height: 1.4)),
-                  ],
-                  const SizedBox(height: 4),
-                  Text(fmtShort(n.createdAt),
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.textMuted)),
+                  Expanded(
+                    child: Text(n.title,
+                        style: const TextStyle(fontSize: 13, color: AppColors.textSub)),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    n.isRead ? '읽음' : '미읽음',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: n.isRead ? FontWeight.w400 : FontWeight.w600,
+                      color: n.isRead ? AppColors.textSub : AppColors.primary,
+                    ),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: n.isRead
-                  ? const SizedBox(width: 7)
-                  : Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                          color: AppColors.catSchedule, shape: BoxShape.circle),
-                    ),
-            ),
-          ],
+              if ((n.content ?? '').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(n.content!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        height: 1.6,
+                        color: AppColors.textTitle)),
+              ],
+              const SizedBox(height: 8),
+              Text(fmtDateTime(n.createdAt),
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSub)),
+            ],
+          ),
         ),
       ),
     );

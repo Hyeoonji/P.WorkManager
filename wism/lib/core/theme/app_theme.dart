@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'app_colors.dart';
 
 /// WISM 앱 테마 (라이트). 디자인 토큰을 ThemeData에 매핑.
@@ -18,7 +20,12 @@ abstract class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: _fontFamily,
-      scaffoldBackgroundColor: AppColors.background,
+      // 디자인(App.tsx bg-background = #FFFFFF): 화면 배경은 흰색
+      scaffoldBackgroundColor: AppColors.surface,
+      // 디자인의 뒤로가기 = Lucide ArrowLeft 20
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(LucideIcons.arrowLeft, size: 20),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
